@@ -1,0 +1,76 @@
+{
+  "quizTitle": "General Science Mastery",
+  "mediaBase": "assets/media/science/",
+  "questions": [
+    {
+      "question": "Which planet is known as the Red Planet?",
+      "options": ["Venus", "Mars", "Jupiter", "Saturn"],
+      "correctIndex": 1,
+      "explanation": "Mars appears red due to iron oxide (rust) on its surface.",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "What is the hardest natural substance on Earth?",
+      "options": ["Gold", "Iron", "Diamond", "Quartz"],
+      "correctIndex": 2,
+      "explanation": "Diamond is a solid form of carbon with atoms arranged in a crystal structure.",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "Which gas do plants absorb from the atmosphere?",
+      "options": ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"],
+      "correctIndex": 2,
+      "explanation": "Plants use CO2 during photosynthesis to produce food and oxygen.",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "What is the chemical symbol for Water?",
+      "options": ["CO2", "O2", "H2O", "HO2"],
+      "correctIndex": 2,
+      "explanation": "Water consists of two Hydrogen atoms and one Oxygen atom.",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "Which organ is responsible for pumping blood?",
+      "options": ["Lungs", "Brain", "Liver", "Heart"],
+      "correctIndex": 3,
+      "explanation": "The heart pumps blood through the circulatory system.",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "What is the boiling point of water at sea level?",
+      "options": ["90°C", "100°C", "110°C", "120°C"],
+      "correctIndex": 1,
+      "explanation": "Standard boiling point of water is 100°C (212°F).",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "Which force keeps us on the ground?",
+      "options": ["Magnetism", "Friction", "Gravity", "Inertia"],
+      "correctIndex": 2,
+      "explanation": "Gravity is the force by which a planet draws objects toward its center.",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "What is the largest organ of the human body?",
+      "options": ["Heart", "Skin", "Large Intestine", "Liver"],
+      "correctIndex": 1,
+      "explanation": "The skin is the largest organ, covering the entire exterior of the body.",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "Which vitamin is produced when exposed to sunlight?",
+      "options": ["Vitamin A", "Vitamin B12", "Vitamin C", "Vitamin D"],
+      "correctIndex": 3,
+      "explanation": "Your body produces Vitamin D when skin is exposed to UV rays.",
+      "image": "assets/mars.png"
+    },
+    {
+      "question": "What is the speed of light approximately?",
+      "options": ["300,000 km/s", "150,000 km/s", "500,000 km/s", "1,000,000 km/s"],
+      "correctIndex": 0,
+      "explanation": "Light travels at roughly 299,792,458 meters per second.",
+      "image": "assets/mars.png"
+    }
+  ]
+}

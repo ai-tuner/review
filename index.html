@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Quiz Player - iPad Mini 6</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --bg-dark: #0f0c29;
+            --accent: #00d2ff;
+            --correct: #2ecc71;
+            --text-main: #ffffff;
+            --transition-speed: 0.6s;
+            --font-q: 4.2vh;
+            /* ~32pt on iPad Mini 6 */
+            --font-opt: 3.1vh;
+            /* ~24pt on iPad Mini 6 */
+        }
+
+        /* RESET & BASE */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #000;
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ANIMATED BACKGROUND */
+        .bg-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(45deg, #220fc9, #63462b, #243e26);
+            z-index: -1;
+            animation: moveBg 20s ease-in-out infinite alternate;
+            filter: blur(20px) brightness(0.6);
+        }
+
+        @keyframes moveBg {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-50%);
+            }
+        }
+
+        /* HEADER */
+        .header {
+            height: 10vh;
+            padding: 0 5vw;
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .q-badge {
+            font-weight: bold;
+            font-size: 2.5vh;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.3s ease;
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .score-box {
+            text-align: right;
+            position: relative;
+            font-size: 2.5vh;
+            font-weight: 800;
+        }
+
+        .score-popup {
+            position: absolute;
+            right: 15px;
+            bottom: -30px;
+            color: var(--correct);
+            font-size: 3vh;
+            animation: fadeUp 1.5s forwards;
+        }
+
+        /* MAIN LAYOUT (PORTRAIT DEFAULT) */
+        .main-container {
+            height: 82vh;
+            display: flex;
+            flex-direction: column;
+            padding: 4vh 5vw;
+            gap: 3vh;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.6s ease;
+        }
+
+        .main-container.exit-left {
+            transform: translateX(-100vw) scale(0.9) rotate(-5deg);
+            opacity: 0;
+        }
+
+        .main-container.enter-right {
+            transform: translateX(100vw) scale(0.9) rotate(5deg);
+            opacity: 0;
+        }
+
+        .question-text {
+            font-size: var(--font-q);
+            text-align: center;
+            font-weight: 700;
+            min-height: 12vh;
+            line-height: 1.3;
+            /* Trendy text reveal */
+            filter: blur(10px);
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .question-text.reveal {
+            filter: blur(0);
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2vh;
+        }
+
+        .option-card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            padding: 2.5vh;
+            border-radius: 15px;
+            font-size: var(--font-opt);
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .option-card.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .option-card.correct {
+            background: var(--correct);
+            border-color: #fff;
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        /* FLIP CARD SYSTEM */
+        .media-area {
+            flex: 1;
+            perspective: 1000px;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front,
+        .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .card-back {
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotateY(180deg);
+            padding: 3vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 2.8vh;
+            border: 2px solid var(--accent);
+        }
+
+        .card-front img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Pulse effect for the countdown bar to make it look "live" */
+        .timer-strip {
+            position: fixed;
+            bottom: 6px;
+            left: 0;
+            height: 1.2vh;
+            background: linear-gradient(90deg, var(--accent), #fff, var(--accent));
+            background-size: 200% 100%;
+            width: 100%;
+            transform-origin: left;
+            box-shadow: 0 0 20px var(--accent);
+            animation: gradientMove 2s linear infinite;
+        }
+
+        @keyframes gradientMove {
+            0% {
+                background-position: 100% 0%;
+            }
+
+            100% {
+                background-position: -100% 0%;
+            }
+        }
+
+        /* LANDSCAPE OVERRIDES (iPad Mini 6 Specific) */
+        @media (orientation: landscape) {
+            .main-container {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .question-text {
+                width: 100%;
+            }
+
+            .media-area {
+                flex: 1;
+                height: 60vh;
+            }
+
+            .options-grid {
+                flex: 1;
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* START/RESULT OVERLAYS */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .btn-start {
+            padding: 2vh 8vw;
+            font-size: 4vh;
+            background: var(--accent);
+            border: none;
+            color: #fff;
+            border-radius: 50px;
+            margin-top: 4vh;
+            cursor: pointer;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @keyframes pulse {
+            from {
+                box-shadow: 0 0 10px var(--correct);
+            }
+
+            to {
+                box-shadow: 0 0 30px var(--correct);
+            }
+        }
+
+        @keyframes fadeUp {
+            0% {
+                opacity: 0;
+                transform: translateY(0);
+            }
+
+            20% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js')
+                .then(() => console.log("Service Worker Registered"));
+        }
+    </script>
+    <div class="bg-layer"></div>
+
+    <div id="start-screen" class="overlay">
+        <h1 style="font-size: 8vh; margin-bottom: 2vh;">SCIENCE QUIZ</h1>
+        <p style="font-size: 3vh; opacity: 0.7;">iPad Pro Video Experience</p>
+        <button class="btn-start" onclick="quizController.init()">START MISSION</button>
+    </div>
+
+    <header class="header">
+        <div class="q-badge" id="q-number">Q1/10</div>
+        <div class="progress-container">
+            <div id="progress-fill"></div>
+        </div>
+        <div class="score-box">
+            RATING: <span id="score-val">0</span>
+            <div id="score-popup-container"></div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div class="question-text" id="question-text">Loading question...</div>
+
+        <div class="media-area" id="media-card">
+            <div class="flip-card-inner">
+                <div class="card-front">
+                    <img id="q-image" src="" alt="Quiz Media">
+                </div>
+                <div class="card-back" id="q-explanation">
+                    Explanation goes here...
+                </div>
+            </div>
+        </div>
+
+        <div class="options-grid" id="options-grid">
+        </div>
+    </main>
+
+    <div class="timer-strip" id="timer-bar"></div>
+
+    <div id="result-screen" class="overlay hidden">
+        <h2 style="font-size: 6vh;">MISSION COMPLETE</h2>
+        <div id="star-rating" style="font-size: 8vh; margin: 4vh 0; color: gold;"></div>
+        <p style="font-size: 4vh;">Final Score: <span id="final-score">0</span></p>
+        <button class="btn-start" onclick="location.reload()">RESTART</button>
+    </div>
+
+    <audio id="snd-bgm" loop src="assets/bgm.mp3"></audio>
+    <audio id="snd-tick" src="assets/ticker.mp3"></audio>
+    <audio id="snd-correct" src="assets/win.mp3"></audio>
+    <audio id="snd-zoom" src="assets/zoom.mp3"></audio>
+
+    <script>
+        const quizController = {
+            data: null,
+            currentIndex: 0,
+            score: 0,
+            lastRunningScore: 0, // Track the previous score for the badge
+
+            async init() {
+                const response = await fetch('quiz-data.json');
+                this.data = await response.json();
+
+                document.getElementById('start-screen').classList.add('hidden');
+
+                // --- NEW FADE-IN LOGIC ---
+                const bgm = document.getElementById('snd-bgm');
+                bgm.volume = 0; // Start at zero
+                bgm.play();
+                this.fadeInBGM(bgm, 1500); // Fade over 1.5 seconds
+                // -------------------------
+
+                this.startQuestion();
+            },
+
+            // Helper method for smooth volume ramp
+            fadeInBGM(audioElement, duration) {
+                const targetVolume = 1.0;
+                const step = 0.05; // Amount to increase volume
+                const intervalTime = duration / (targetVolume / step);
+
+                const fader = setInterval(() => {
+                    if (audioElement.volume < targetVolume) {
+                        // Ensure we don't exceed 1.0 due to floating point math
+                        audioElement.volume = Math.min(audioElement.volume + step, 1);
+                    } else {
+                        clearInterval(fader);
+                    }
+                }, intervalTime);
+            },
+            async startQuestion() {
+                if (this.currentIndex >= this.data.questions.length) {
+                    this.showResults();
+                    return;
+                }
+
+                const container = document.querySelector('.main-container');
+                const qText = document.getElementById('question-text');
+                const q = this.data.questions[this.currentIndex];
+
+                container.classList.add('enter-right');
+                await new Promise(r => setTimeout(r, 50));
+
+                // UI Updates
+                document.getElementById('media-card').classList.remove('flipped');
+                document.getElementById('q-number').innerText = `Q${this.currentIndex + 1}/${this.data.questions.length}`;
+                qText.innerText = q.question;
+                qText.classList.remove('reveal');
+                document.getElementById('q-explanation').innerText = q.explanation;
+                document.getElementById('q-image').src = q.image;
+
+                const progress = ((this.currentIndex) / this.data.questions.length) * 100;
+                document.getElementById('progress-fill').style.width = `${progress}%`;
+
+                const grid = document.getElementById('options-grid');
+                grid.innerHTML = '';
+                q.options.forEach((opt, i) => {
+                    const div = document.createElement('div');
+                    div.className = 'option-card';
+                    div.innerText = opt;
+                    grid.appendChild(div);
+                });
+
+                this.playSound('snd-zoom');
+                container.classList.remove('enter-right');
+                container.classList.remove('exit-left');
+
+                setTimeout(() => {
+                    qText.classList.add('reveal');
+                    document.querySelectorAll('.option-card').forEach((el, i) => {
+                        setTimeout(() => el.classList.add('show'), 200 + (i * 100));
+                    });
+                }, 400);
+
+                this.runPhase1(q);
+            },
+
+            runPhase1(q) {
+                const bar = document.getElementById('timer-bar');
+                bar.style.transition = 'none';
+                bar.style.transform = 'scaleX(1)';
+                bar.offsetHeight;
+                bar.style.transition = 'transform 7s linear';
+                bar.style.transform = 'scaleX(0)';
+
+                this.playSound('snd-tick');
+                setTimeout(() => this.runPhase2(q), 7000);
+            },
+
+            runPhase2(q) {
+                const options = document.querySelectorAll('.option-card');
+                options[q.correctIndex].classList.add('correct');
+                document.getElementById('media-card').classList.add('flipped');
+
+                // NEW CALCULATION: Use the correct index as the score weight (similar to index.html)
+                this.score += q.correctIndex;
+                this.updateLiveScore(); // Call the new calculation method
+
+                this.playSound('snd-correct');
+
+                setTimeout(() => {
+                    this.playSound('snd-zoom');
+                    document.querySelector('.main-container').classList.add('exit-left');
+
+                    setTimeout(() => {
+                        this.currentIndex++;
+                        this.startQuestion();
+                    }, 600);
+                }, 3000);
+            },
+
+            // NEW: Ported calculation method from index.html
+            updateLiveScore() {
+                const scoreEl = document.getElementById('score-val');
+                const container = document.getElementById('score-popup-container');
+
+                // Calculate current running score on a 5.0 scale
+                // Formula: (accumulated points / possible points so far) * 5
+                // '4' is used because correctIndex ranges from 0-4 (5 options)
+                const possibleSoFar = (this.currentIndex + 1) * 3; // Use 3 if 4 options, 4 if 5 options
+                const currentRunning = (this.score / possibleSoFar) * 5;
+                const diff = currentRunning - this.lastRunningScore;
+
+                // Update Display
+                scoreEl.innerText = currentRunning.toFixed(1);
+
+                // Floating Badge/Popup (+X.X)
+                const popup = document.createElement('div');
+                popup.className = "score-popup";
+                popup.style.color = diff >= 0 ? "var(--correct)" : "#ef4444";
+                popup.innerText = (diff >= 0 ? "+" : "") + diff.toFixed(1);
+
+                container.appendChild(popup);
+                setTimeout(() => popup.remove(), 1500);
+
+                this.lastRunningScore = currentRunning;
+            },
+
+            showResults() {
+                document.getElementById('snd-bgm').pause();
+                document.getElementById('result-screen').classList.remove('hidden');
+
+                // Final calculation matches index.html precisely
+                const finalRating = (this.score / (this.data.questions.length * 3)) * 5;
+                document.getElementById('final-score').innerText = finalRating.toFixed(1);
+
+                const stars = Math.ceil(finalRating);
+                document.getElementById('star-rating').innerText = "★".repeat(stars) + "☆".repeat(5 - stars);
+            },
+
+            playSound(id) {
+                const s = document.getElementById(id);
+                s.currentTime = 0;
+                s.play().catch(e => { });
+            }
+        };
+    </script>
+</body>
+
+</html>
